@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./vendor/three.min.js"></script>
   <script defer src="./tree.js"></script>
+  <script defer src="./music.js"></script>
 </head>
 <body>
   <main>
@@ -18,6 +19,13 @@
       <img class="still" src="./assets/tree-still.webp" alt="鼠尾草绿色的松枝间，四种姿势的粉色素龙围着螺旋灯带。">
       <canvas tabindex="0" aria-label="可旋转的素龙圣诞树" aria-describedby="instructions"></canvas>
     </figure>
+    <aside class="soundtrack" aria-label="背景音乐">
+      <audio id="song" src="./assets/zhantai.m4a" preload="auto" autoplay loop controls aria-label="汪苏泷《站台》"></audio>
+      <button id="music-toggle" type="button" hidden aria-label="播放汪苏泷《站台》">
+        <span class="music-icon" aria-hidden="true"></span><span>站台<small>汪苏泷</small></span>
+      </button>
+      <span id="music-status" role="status" class="music-status"></span>
+    </aside>
     <footer hidden>
       <p id="instructions"><span class="mouse">拖动旋转 · 滚轮缩放</span><span class="touch">单指旋转 · 双指缩放</span> · 拉一拉素龙 · 点亮树顶星</p>
       <button type="button" id="reset">复位</button>

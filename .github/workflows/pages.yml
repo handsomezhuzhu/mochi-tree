@@ -20,8 +20,10 @@ jobs:
       - name: Assemble static site
         run: |
           node --check tree.js
+          node --check music.js
+          test -s assets/zhantai.m4a
           mkdir -p _site/vendor
-          cp index.html style.css tree.js .nojekyll _site/
+          cp index.html style.css tree.js music.js .nojekyll _site/
           cp -R assets _site/assets
           cp vendor/three.min.js _site/vendor/
       - uses: actions/upload-pages-artifact@v4

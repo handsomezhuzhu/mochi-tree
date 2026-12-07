@@ -28,3 +28,14 @@ button:focus-visible { outline:2px solid #ffe1bf; }
   footer { gap:8px; font-size:11px; }
 }
 @media(max-height:500px) { header {top:12px;} header p {display:none;} .scene {inset:0 1% 8%;} footer {bottom:5px;} }
+
+.soundtrack { position:absolute; z-index:2; right:clamp(16px,4vw,70px); top:max(28px,env(safe-area-inset-top)); }
+.soundtrack audio { width:min(220px,44vw); height:36px; }
+#music-toggle { display:flex; align-items:center; gap:10px; color:#ffe4e8; background:#382638e0; border:1px solid #e8aec74a; padding:6px 13px; font:14px/1.15 system-ui,sans-serif; text-align:left; }
+#music-toggle[hidden],.soundtrack audio[hidden] { display:none; }
+#music-toggle small { display:block; margin-top:3px; font-size:10px; letter-spacing:.06em; color:#e0bbca; }
+.music-icon { width:10px; height:12px; background:#ffd4ae; clip-path:polygon(0 0,100% 50%,0 100%); }
+#music-toggle.playing .music-icon { clip-path:polygon(0 0,32% 0,32% 100%,0 100%,0 0,68% 0,100% 0,100% 100%,68% 100%,68% 0); }
+.music-status { display:block; position:absolute; top:100%; right:0; width:max-content; max-width:145px; margin-top:5px; text-align:right; font:11px/1.5 system-ui,sans-serif; color:#e4bdca; }
+@media(max-width:650px) { .soundtrack { top:max(20px,env(safe-area-inset-top)); } }
+@media(max-height:500px) { .soundtrack { top:10px; } }
