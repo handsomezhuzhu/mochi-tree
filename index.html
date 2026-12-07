@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#281527">
-  <meta name="description" content="罗曼城的冬日来信。素龙叼着绿叶，在粉色圣诞树下等你。">
+  <meta name="theme-color" content="#211624">
+  <meta name="description" content="转动罗曼城的圣诞树，轻轻拉动素龙，或点亮树顶的星星。">
   <title>罗曼城的圣诞树 · 素龙的冬日来信</title>
   <link rel="icon" href="./assets/sulong-star.webp">
   <link rel="stylesheet" href="./style.css">
@@ -12,20 +12,16 @@
   <script defer src="./tree.js"></script>
 </head>
 <body>
-  <main class="postcard">
-    <header><span class="wordmark"><i aria-hidden="true">✧</i> 罗曼城</span><span class="edition" lang="en">Roman City</span></header>
-    <div class="postmark" aria-hidden="true"><span>ROMAN CITY</span><b>12·25</b><small>✦</small></div>
-    <section class="letter">
-      <p class="sender">来自素龙的冬日来信</p>
-      <h1>罗曼城的<br><strong>圣诞树</strong><span aria-hidden="true">✧</span></h1>
-      <p class="greeting">我把星星挂好了。<br>这一颗，留给你。</p>
-      <p class="signature" lang="en">Merry Christmas</p>
-    </section>
-    <figure class="scene" aria-label="粉色圣诞树上，素龙抱着星星、捧着礼物、踮脚挂彩球。树下还有一只素龙坐着看书。">
-      <img class="still" src="./assets/tree-still.webp" alt="">
-      <canvas aria-hidden="true"></canvas>
+  <main>
+    <header><p>来自素龙的冬日来信</p><h1>罗曼城的圣诞树</h1></header>
+    <figure class="scene">
+      <img class="still" src="./assets/tree-still.webp" alt="抱星、捧礼物、挂彩球和看书的素龙围绕着七层螺旋灯带。">
+      <canvas tabindex="0" aria-label="可旋转的素龙圣诞树" aria-describedby="instructions"></canvas>
     </figure>
-    <footer><span>素龙 <i>✧</i> 冬日手札</span><span lang="en">From Roman City, with love.</span></footer>
+    <footer hidden>
+      <p id="instructions"><span class="mouse">拖动旋转 · 滚轮缩放</span><span class="touch">单指旋转 · 双指缩放</span> · 拉一拉素龙 · 点亮树顶星</p>
+      <button type="button" id="reset">复位</button>
+    </footer>
   </main>
 </body>
 </html>
