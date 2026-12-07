@@ -140,9 +140,65 @@
   gradient.addColorStop(.35,'rgba(255,205,170,.28)'); gradient.addColorStop(1,'rgba(250,177,190,0)');
   gc.fillStyle=gradient;gc.fillRect(0,0,64,64);
 
+  const snow=Array.from({length:56},(_,i)=>{
+    const near=i%4===0;
+    return {
+      near, x:random(), y:random(), phase:random()*tau,
+      radius:near ? 1.05+random()*.85 : .55+random()*.65,
+      speed:near ? 21+random()*13 : 9+random()*10,
+      wind:4+random()*8,
+      opacity:near ? .32+random()*.24 : .20+random()*.24
+    };
+  });
+  const sparks=[], maxSparks=128;
+  const goldSparks=['#fff3cc','#ffc97e','#ffe1ad'];
+  const pinkSparks=['#fff1e8','#ffacda','#ffd2e2'];
+  function burst(source, count, speed, colors) {
+    if(reduced.matches) return;
+    const overflow=sparks.length+count-maxSparks;
+    if(overflow>0) sparks.splice(0,overflow);
+    for(let i=0;i<count;i++) {
+      const angle=random()*tau, spread=speed*(.45+random()*.55);
+      sparks.push({
+        type:'spark', position:source.position.clone(),
+        velocity:new THREE.Vector3(Math.cos(angle)*spread,Math.sin(angle)*spread+.55,(random()-.5)*spread),
+        size:.028+random()*.040, age:0, life:.5+random()*.45,
+        color:colors[i%colors.length], shine:i%3===0
+      });
+    }
+  }
+  function updateSparks(dt) {
+    for(let i=sparks.length-1;i>=0;i--) {
+      const spark=sparks[i];
+      spark.age+=dt;
+      if(spark.age>=spark.life) {
+        sparks.splice(i,1);
+        continue;
+      }
+      spark.velocity.y-=1.8*dt;
+      spark.position.addScaledVector(spark.velocity,dt);
+    }
+  }
+
   let width=1,height=1,focal=1,distance=14,zoom=1,yaw=.14,pitch=.08,spin=0;
   let dragged=null, wave=-10, time=0, last=0, raf=0, coastAfter=0;
   const screen=new THREE.Vector3(), buckets=Array.from({length:96},()=>[]);
+  function paintSnow(near) {
+    if(reduced.matches) return;
+    const count=Math.min(snow.length,12+Math.ceil(width/17));
+    const wrapWidth=width+24, wrapHeight=height+12;
+    ctx.fillStyle=near ? '#fff2ed' : '#e8d0e9';
+    for(let i=0;i<count;i++) {
+      const flake=snow[i];
+      if(flake.near!==near) continue;
+      const drift=11*Math.sin(time*.6+flake.phase);
+      const x=(flake.x*wrapWidth+time*flake.wind+drift+wrapWidth)%wrapWidth-12;
+      const y=(flake.y*wrapHeight+time*flake.speed)%wrapHeight-6;
+      ctx.globalAlpha=flake.opacity;
+      ctx.beginPath();ctx.arc(x,y,flake.radius,0,tau);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
   function project(position, out) {
     screen.copy(position).applyMatrix4(camera.matrixWorldInverse);
     out.depth=-screen.z;
@@ -215,6 +271,19 @@
         o.left=x-w/2;o.top=y-h/2;o.w=w;o.h=h;
         ctx.drawImage(o.pose.img,o.left,o.top,w,h);break;
       }
+      case 'spark': {
+        const alpha=ctx.globalAlpha, remaining=1-o.age/o.life;
+        const r=clamp(size,.65,4)*(.6+.4*remaining);
+        ctx.globalAlpha=alpha*remaining;
+        ctx.fillStyle=o.color;
+        ctx.beginPath();
+        if(o.shine) {
+          ctx.drawImage(glow,x-3*r,y-3*r,6*r,6*r);
+          ctx.moveTo(x,y-r*1.65);ctx.lineTo(x+r*.7,y);
+          ctx.lineTo(x,y+r*1.65);ctx.lineTo(x-r*.7,y);
+        }else ctx.arc(x,y,r*.63,0,tau);
+        ctx.fill();ctx.globalAlpha=alpha;break;
+      }
       case 'star': {
         const r=unit*.49, halo=r*(5+Math.max(0,1-(time-wave))*3);
         ctx.drawImage(glow,x-halo/2,y-halo/2,halo,halo);
@@ -233,13 +302,15 @@
   }
   function render() {
     updateCamera();
-    ctx.clearRect(0,0,width,height);floor();
+    ctx.clearRect(0,0,width,height);paintSnow(false);floor();
     const centerDepth=distance/zoom;
     for(const bin of buckets) bin.length=0;
-    for(const o of objects) {
-      project(o.position,o);
-      const bucket=clamp(Math.floor((centerDepth-o.depth+5)*9),0,buckets.length-1);
-      buckets[bucket].push(o);
+    for(const collection of [objects,sparks]) {
+      for(const o of collection) {
+        project(o.position,o);
+        const bucket=clamp(Math.floor((centerDepth-o.depth+5)*9),0,buckets.length-1);
+        buckets[bucket].push(o);
+      }
     }
     for(const bin of buckets) {
       // Dim the far side just enough to read the depth between the staggered tiers.
@@ -248,6 +319,7 @@
       for(const o of bin) paint(o);
     }
     ctx.globalAlpha=1;
+    paintSnow(true);
   }
 
   const pointers=new Map(), delta=new THREE.Vector3(), dragOffset=new THREE.Vector3();
@@ -276,6 +348,7 @@
   }
   function waveFromStar() {
     wave=time;
+    burst(star,26,3.4,goldSparks);
     for(const o of dolls) o.waveAt=time+(7.2-o.home.y)*.085;
   }
   function releaseDoll() {
@@ -331,7 +404,10 @@
     if(!pointers.has(e.pointerId))return;
     pointers.delete(e.pointerId);
     if(!cancelled && !moved && pressed===star) waveFromStar();
-    if(!cancelled && dragged) impulse(dragged);
+    if(!cancelled && dragged) {
+      impulse(dragged);
+      burst(dragged,9,1.65,pinkSparks);
+    }
     releaseDoll();pressed=null;coastAfter=time+2;
     if(cancelled || reduced.matches) spin=0;
     if(pointers.size) {
@@ -376,9 +452,14 @@
     if(!reduced.matches&&!pointers.size){
       yaw+=dt*(spin+(time > coastAfter ? .075 : 0));spin*=Math.exp(-dt*6);
     }
+    updateSparks(dt);
     let active=false;
     for(const o of dolls){
-      if(time>=o.waveAt){o.waveAt=Infinity;impulse(o);}
+      if(time>=o.waveAt){
+        o.waveAt=Infinity;
+        impulse(o);
+        burst(o,1,1.15,goldSparks);
+      }
       if(o===dragged)continue;
       if(reduced.matches) o.pulse=Math.max(0,o.pulse-dt*.65);
       else{
@@ -396,7 +477,10 @@
   function schedule(){if(!raf&&!document.hidden)raf=requestAnimationFrame(tick);}
   function resume(){cancelAnimationFrame(raf);raf=0;last=performance.now();schedule();}
   document.addEventListener('visibilitychange',resume);
-  reduced.addEventListener('change',resume);
+  reduced.addEventListener('change',()=>{
+    if(reduced.matches) sparks.length=0;
+    resume();
+  });
   new ResizeObserver(resize).observe(frame);
   frame.classList.add('live');document.querySelector('footer').hidden=false;
   resize();resume();
