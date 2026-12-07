@@ -64,6 +64,50 @@
     add('dust', Math.cos(a)*r,.18+h*7.15+droop,Math.sin(a)*r,
       {color:dustColors[Math.floor(random()*dustColors.length)],size:.009+random()*.024});
   }
+  // Paint each pine spray once. Its two world-space endpoints turn with the tree.
+  function pineSpray(shadow, needle, frost) {
+    const tile = document.createElement('canvas');
+    tile.width = 184; tile.height = 70;
+    const brush = tile.getContext('2d');
+    brush.lineCap = 'round';
+    function spine(t) { return 42 - 12*t - 5*Math.sin(t*Math.PI); }
+    brush.strokeStyle = shadow; brush.lineWidth = 2.5;
+    brush.beginPath(); brush.moveTo(2,spine(0)); brush.quadraticCurveTo(88,25,181,spine(1)); brush.stroke();
+    for (let j=0; j<58; j++) {
+      const t=j/58, x=3+t*162, y=spine(t);
+      for (const side of [-1,1]) {
+        const length=(12+19*Math.sin(Math.PI*t))*(.78+.35*random());
+        const reach=length*(.60+random()*.6), endY=y+side*length*.81;
+        brush.lineWidth=2+random()*1.5; brush.strokeStyle=j%4===0?shadow:needle;
+        brush.beginPath(); brush.moveTo(x,y); brush.quadraticCurveTo(x+reach*.7,y+side*length*.2,x+reach,endY); brush.stroke();
+        if (j%3===0) {
+          brush.strokeStyle=frost; brush.lineWidth=1.25;
+          brush.beginPath();brush.moveTo(x+reach*.80,y+(endY-y)*.67);brush.lineTo(x+reach,endY);brush.stroke();
+        }
+      }
+    }
+    return tile;
+  }
+  const sprays = [
+    pineSpray('#314c4c','#5d8079','#c1c8b5'),
+    pineSpray('#354a50','#688681','#cbd1c4'),
+    pineSpray('#514658','#897787','#e9c5d5')
+  ];
+  for (let tier=0;tier<15;tier++) {
+    const h=(tier+.24)/15, radius=3.28*(1-h)**.86;
+    const count=26-tier, length=.38+radius*.34;
+    for (let arm=0; arm<count; arm++) {
+      const angle=tau*arm/count+tier*1.15+random()*.10;
+      for (const spread of [-.18,.18]) {
+        const tipRadius=radius*(.90+random()*.12), baseRadius=tipRadius-length;
+        const y=.22+h*7.15+random()*.18, baseY=y+.18+length*.14;
+        const tip=new THREE.Vector3(Math.sin(angle+spread)*tipRadius,y,Math.cos(angle+spread)*tipRadius);
+        const start=new THREE.Vector3(Math.sin(angle)*baseRadius,baseY,Math.cos(angle)*baseRadius);
+        const mid=start.clone().lerp(tip,.5);
+        add('pine',mid.x,mid.y,mid.z,{start,tip,spray:sprays[(tier+arm)%5===0?2:arm%2],size:length});
+      }
+    }
+  }
   function helix(h,phase,multiplier=1) {
     const a=h*6.5*tau+phase, r=3.28*(1-h)**.88*multiplier;
     return new THREE.Vector3(Math.sin(a)*r,.18+h*7.15,Math.cos(a)*r);
@@ -123,7 +167,7 @@
     camera.aspect=width/height; camera.updateProjectionMatrix();
     render();
   }
-  const ground={}, edge={}, floorCenter=new THREE.Vector3(0,-.08,0);
+  const ground={}, edge={}, twigTip={}, floorCenter=new THREE.Vector3(0,-.08,0);
   function floor() {
     project(floorCenter,ground);
     const r=ground.unit*3.4;
@@ -141,6 +185,14 @@
   function paint(o) {
     const {x,y,unit}=o, size=o.size*unit;
     switch(o.type) {
+      case 'pine': {
+        project(o.start,edge); project(o.tip,twigTip);
+        const dx=twigTip.x-edge.x,dy=twigTip.y-edge.y;
+        const length=Math.max(size*.35,Math.hypot(dx,dy));
+        const breadth=size*.36;
+        ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+        ctx.drawImage(o.spray,-length*.5,-breadth*.5,length,breadth);ctx.restore();break;
+      }
       case 'dust':
         ctx.fillStyle=o.color;ctx.fillRect(x,y,Math.max(.55,size),Math.max(.55,size));break;
       case 'wire':
