@@ -140,17 +140,17 @@
   gradient.addColorStop(.35,'rgba(255,205,170,.28)'); gradient.addColorStop(1,'rgba(250,177,190,0)');
   gc.fillStyle=gradient;gc.fillRect(0,0,64,64);
 
-  const snow=Array.from({length:56},(_,i)=>{
-    const near=i%4===0;
+  const snow=Array.from({length:156},(_,i)=>{
+    const near=i%3===0;
     return {
       near, x:random(), y:random(), phase:random()*tau,
-      radius:near ? 1.05+random()*.85 : .55+random()*.65,
-      speed:near ? 21+random()*13 : 9+random()*10,
-      wind:4+random()*8,
-      opacity:near ? .32+random()*.24 : .20+random()*.24
+      radius:near ? 1.45+random()*1.45 : .8+random()*.95,
+      speed:near ? 26+random()*18 : 12+random()*13,
+      wind:5+random()*10,
+      opacity:near ? .52+random()*.26 : .32+random()*.28
     };
   });
-  const sparks=[], maxSparks=128;
+  const sparks=[], maxSparks=360;
   const goldSparks=['#fff3cc','#ffc97e','#ffe1ad'];
   const pinkSparks=['#fff1e8','#ffacda','#ffd2e2'];
   function burst(source, count, speed, colors) {
@@ -159,10 +159,14 @@
     if(overflow>0) sparks.splice(0,overflow);
     for(let i=0;i<count;i++) {
       const angle=random()*tau, spread=speed*(.45+random()*.55);
+      const dx=Math.cos(angle), dy=Math.sin(angle), offset=.045+random()*.17;
+      const position=source.position.clone();
+      position.x+=dx*offset;
+      position.y+=dy*offset;
       sparks.push({
-        type:'spark', position:source.position.clone(),
-        velocity:new THREE.Vector3(Math.cos(angle)*spread,Math.sin(angle)*spread+.55,(random()-.5)*spread),
-        size:.028+random()*.040, age:0, life:.5+random()*.45,
+        type:'spark', position,
+        velocity:new THREE.Vector3(dx*spread,dy*spread+.55,(random()-.5)*spread),
+        size:.040+random()*.060, age:0, life:.78+random()*.72,
         color:colors[i%colors.length], shine:i%3===0
       });
     }
@@ -185,16 +189,20 @@
   const screen=new THREE.Vector3(), buckets=Array.from({length:96},()=>[]);
   function paintSnow(near) {
     if(reduced.matches) return;
-    const count=Math.min(snow.length,12+Math.ceil(width/17));
-    const wrapWidth=width+24, wrapHeight=height+12;
+    const count=Math.min(snow.length,48+Math.ceil(width/10));
+    const gutter=24, wrapWidth=width+2*gutter, wrapHeight=height+2*gutter;
     ctx.fillStyle=near ? '#fff2ed' : '#e8d0e9';
     for(let i=0;i<count;i++) {
       const flake=snow[i];
       if(flake.near!==near) continue;
-      const drift=11*Math.sin(time*.6+flake.phase);
-      const x=(flake.x*wrapWidth+time*flake.wind+drift+wrapWidth)%wrapWidth-12;
-      const y=(flake.y*wrapHeight+time*flake.speed)%wrapHeight-6;
+      const drift=(near?21:12)*Math.sin(time*.72+flake.phase);
+      const x=(flake.x*wrapWidth+time*flake.wind+drift+wrapWidth)%wrapWidth-gutter;
+      const y=(flake.y*wrapHeight+time*flake.speed)%wrapHeight-gutter;
       ctx.globalAlpha=flake.opacity;
+      if(near && i%9===0) {
+        const halo=flake.radius*3.8;
+        ctx.drawImage(glow,x-halo,y-halo,2*halo,2*halo);
+      }
       ctx.beginPath();ctx.arc(x,y,flake.radius,0,tau);ctx.fill();
     }
     ctx.globalAlpha=1;
@@ -273,21 +281,30 @@
       }
       case 'spark': {
         const alpha=ctx.globalAlpha, remaining=1-o.age/o.life;
-        const r=clamp(size,.65,4)*(.6+.4*remaining);
-        ctx.globalAlpha=alpha*remaining;
+        const r=clamp(size,.9,6)*(.55+.45*remaining);
+        ctx.globalAlpha=alpha*Math.min(1,remaining*1.45);
         ctx.fillStyle=o.color;
         ctx.beginPath();
         if(o.shine) {
-          ctx.drawImage(glow,x-3*r,y-3*r,6*r,6*r);
+          ctx.drawImage(glow,x-4*r,y-4*r,8*r,8*r);
           ctx.moveTo(x,y-r*1.65);ctx.lineTo(x+r*.7,y);
           ctx.lineTo(x,y+r*1.65);ctx.lineTo(x-r*.7,y);
-        }else ctx.arc(x,y,r*.63,0,tau);
+        }else ctx.arc(x,y,r*.72,0,tau);
         ctx.fill();ctx.globalAlpha=alpha;break;
       }
       case 'star': {
-        const r=unit*.49, halo=r*(5+Math.max(0,1-(time-wave))*3);
+        const waveAge=time-wave;
+        const r=unit*.49, halo=r*(5+Math.max(0,1-waveAge)*3);
         ctx.drawImage(glow,x-halo/2,y-halo/2,halo,halo);
         ctx.drawImage(glow,x-2*r,y-.18*r,4*r,.36*r);
+        if(!reduced.matches && waveAge<.9) {
+          const alpha=ctx.globalAlpha, progress=waveAge/.9;
+          const radius=r*(1.2+5.4*progress);
+          ctx.globalAlpha=alpha*Math.sin(progress*Math.PI)*.70;
+          ctx.strokeStyle='#ffd99b';ctx.lineWidth=Math.max(1.2,unit*.023);
+          ctx.beginPath();ctx.ellipse(x,y,radius,radius*.64,-.14,0,tau);ctx.stroke();
+          ctx.globalAlpha=alpha;
+        }
         ctx.strokeStyle='#f3cea6';ctx.lineWidth=Math.max(.8,unit*.015);
         for(const angle of [.65,-.65]) {
           ctx.beginPath();ctx.ellipse(x,y,r*1.12,r*(.28+.13*Math.sin((reduced.matches?0:time)*.8)),angle,0,tau);ctx.stroke();
@@ -348,7 +365,7 @@
   }
   function waveFromStar() {
     wave=time;
-    burst(star,26,3.4,goldSparks);
+    burst(star,72,4.6,goldSparks);
     for(const o of dolls) o.waveAt=time+(7.2-o.home.y)*.085;
   }
   function releaseDoll() {
@@ -406,7 +423,7 @@
     if(!cancelled && !moved && pressed===star) waveFromStar();
     if(!cancelled && dragged) {
       impulse(dragged);
-      burst(dragged,9,1.65,pinkSparks);
+      burst(dragged,26,2.6,pinkSparks);
     }
     releaseDoll();pressed=null;coastAfter=time+2;
     if(cancelled || reduced.matches) spin=0;
@@ -458,7 +475,7 @@
       if(time>=o.waveAt){
         o.waveAt=Infinity;
         impulse(o);
-        burst(o,1,1.15,goldSparks);
+        burst(o,3,1.55,goldSparks);
       }
       if(o===dragged)continue;
       if(reduced.matches) o.pulse=Math.max(0,o.pulse-dt*.65);
