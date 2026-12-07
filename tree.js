@@ -151,17 +151,28 @@
   new ResizeObserver(resize).observe(frame);
   document.addEventListener('visibilitychange',playback);
   stillMotion.addEventListener('change',playback);
-  new THREE.TextureLoader().load('./assets/sulong.webp', map => {
-    function mascot(x,y,z,size) {
-      const doll=new THREE.Sprite(new THREE.SpriteMaterial({map,alphaTest:.2,transparent:true}));
-      doll.scale.set(size*map.image.width/map.image.height,size,1);
-      doll.position.set(x,y,z); tree.add(doll);
-    }
-    for (const [h,angle] of [[.15,-.78],[.27,.92],[.42,-.27],[.55,-.93],[.66,.64],[.82,-.25]]) {
-      const r=radius*Math.pow(1-h,.88);
-      mascot(Math.sin(angle)*r,.48+h*height,Math.cos(angle)*r+.14,.68-.21*h);
-    }
-    mascot(2.25,.65,2.0,1.40);
-    ready=true; resize(); playback(); frame.classList.add('live');
+  // World-space sizes keep each pose at the same proportions as its illustration.
+  const poses = [
+    { name: 'star',   position: [-.50, 5.13, 1.85], height: 1.08 },
+    { name: 'gift',   position: [1.49, 3.56, 2.05], height: 1.15 },
+    { name: 'bauble', position: [-1.90, 1.98, 2.63], height: 1.36 },
+    { name: 'book',   position: [2.03, .87, 2.95], height: 1.55 }
+  ];
+  const loader = new THREE.TextureLoader();
+  async function addPose({name, position, height}) {
+    const map = await loader.loadAsync('./assets/sulong-' + name + '.webp');
+    const doll = new THREE.Sprite(new THREE.SpriteMaterial({map, alphaTest: .12, transparent: true}));
+    doll.scale.set(height * map.image.width / map.image.height, height, 1);
+    doll.position.set(...position);
+    tree.add(doll);
+  }
+  Promise.all(poses.map(addPose)).then(() => {
+    ready = true;
+    resize();
+    playback();
+    frame.classList.add('live');
+  }).catch(() => {
+    // If any illustration fails to load, show the complete static composition.
+    frame.classList.remove('live');
   });
 })();
