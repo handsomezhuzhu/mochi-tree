@@ -1,40 +1,30 @@
-# MochiTree · 奶龙圣诞树
+# 罗曼城的圣诞树
 
-挂着 64 只麻薯青蛙的 3D 空间装置页 — single-file three.js installation。
+一张来自素龙的冬日明信片。玫粉色的树冠沿十二层枝条展开，香槟色灯串盘旋到树顶。叼着绿叶的素龙藏在树枝间，也站在树下等你。
 
-在线浏览：**https://chong1113.github.io/mochi-tree/**
-
-![预览](docs/preview.png)
-
-## 这是什么
-
-- 64 只软体麻薯青蛙挂在螺旋树架上，实时软体形变由 three.js 计算
-- 拖拽旋转、滚轮缩放、点击青蛙互动
-- 左上：数量 / 配色切换；右下：音频与摄像头手势开关
-- 纯静态、无后端、无构建步骤，所有依赖都在 `vendor/`
-
-## 文件说明
-
-| 路径 | 说明 |
-| --- | --- |
-| `index.html` | 主页面（单文件装置，图片全部内嵌为 data URI） |
-| `vendor/three.min.js` | three.js r128 |
-| `vendor/confetti.browser.min.js` | canvas-confetti 1.9.3 |
-| `vendor/mediapipe/` | MediaPipe Hands 0.4（可选摄像头手势，缺库时自动跳过） |
-| `docs/` | 封面与预览图 |
-| `.nojekyll` | 关闭 Jekyll 处理，直接按静态文件发布 |
-
-全部外部 CDN 依赖已本地化到 `vendor/`，断网也能渲染，因此可以直接托管在任何静态服务器上。
+![罗曼城的粉色圣诞树与素龙](docs/preview.jpg)
 
 ## 本地预览
 
-```bash
+在仓库根目录运行以下命令，然后打开 <http://localhost:8123>。
+
+```sh
 python -m http.server 8123
-# 打开 http://127.0.0.1:8123/
 ```
 
-或直接双击 `index.html`（手势功能需要摄像头权限，`file://` 下受限，建议用上面的方式）。
+网页使用仓库内置的 Three.js 和图片，可直接部署到 GitHub Pages 或其他静态服务器。进入页面即开始展示。系统开启「减少动态效果」时，树会静止；浏览器无法使用 WebGL 时，会显示同一棵树的静态图。
 
-## 授权
+## 调整画面
 
-基于 [xjsbx8/mochi-tree](https://github.com/xjsbx8/mochi-tree) 修改（MIT License，见 `LICENSE`）。
+| 文件 | 用途 |
+| --- | --- |
+| `style.css` | 明信片排版、莓紫夜色和手机竖屏布局 |
+| `tree.js` | 分层树冠、螺旋灯串、星星、公仔位置和缓慢转动 |
+| `assets/sulong.webp` | 参考《素龙日常》造型生成的透明站姿插画 |
+| `assets/tree-still.webp` | 从场景渲染的静态图；调整树饰后需一起更新 |
+
+## 创作说明
+
+这是汪苏泷「罗曼城」与素龙主题的非官方歌迷作品。页面的玫粉、深莓紫和香槟金是为冬夜展示搭配的色彩。素龙插画使用 AI 生成。
+
+圣诞树沿用 [MochiTree](https://github.com/xjsbx8/mochi-tree) 的分层锥形树冠与螺旋曲线。原项目的 MIT 许可证和版权声明见 [LICENSE](LICENSE)。
