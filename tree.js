@@ -140,14 +140,50 @@
   gradient.addColorStop(.35,'rgba(255,205,170,.28)'); gradient.addColorStop(1,'rgba(250,177,190,0)');
   gc.fillStyle=gradient;gc.fillRect(0,0,64,64);
 
-  const snow=Array.from({length:156},(_,i)=>{
+  function snowCrystal() {
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=72;
+    const brush=tile.getContext('2d');
+    brush.translate(36,36);
+    brush.lineCap=brush.lineJoin='round';
+    brush.beginPath();
+    for(let arm=0;arm<6;arm++) {
+      const angle=tau*arm/6, sin=Math.sin(angle), cos=Math.cos(angle);
+      brush.moveTo(0,0);brush.lineTo(31*sin,-31*cos);
+      for(const [joint,tip,reach] of [[12,20,11],[22,28,7]]) {
+        brush.moveTo(tip*sin-reach*cos,-tip*cos-reach*sin);
+        brush.lineTo(joint*sin,-joint*cos);
+        brush.lineTo(tip*sin+reach*cos,-tip*cos+reach*sin);
+      }
+    }
+    brush.lineWidth=6.5;brush.strokeStyle='rgba(192,181,222,.43)';brush.stroke();
+    brush.lineWidth=3.8;brush.strokeStyle='#fff8ff';brush.stroke();
+    return tile;
+  }
+  const crystal=snowCrystal();
+  function snowCluster() {
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=88;
+    const brush=tile.getContext('2d');
+    for(const [x,y,size,angle,alpha] of [[61,29,42,.26,.80],[65,60,32,-.16,.70],[32,46,60,0,1]]) {
+      brush.save();brush.translate(x,y);brush.rotate(angle);brush.globalAlpha=alpha;
+      brush.drawImage(crystal,-size/2,-size/2,size,size);
+      brush.restore();
+    }
+    return tile;
+  }
+  const cluster=snowCluster();
+  const snow=Array.from({length:230},(_,i)=>{
     const near=i%3===0;
+    const grouped=i%12===0;
     return {
       near, x:random(), y:random(), phase:random()*tau,
-      radius:near ? 1.45+random()*1.45 : .8+random()*.95,
+      tile:grouped ? cluster : crystal,
+      size:grouped ? 27+random()*12 : near ? 16+random()*12 : 8+random()*7,
       speed:near ? 26+random()*18 : 12+random()*13,
       wind:5+random()*10,
-      opacity:near ? .52+random()*.26 : .32+random()*.28
+      spin:(random()-.5)*1.05,
+      opacity:near ? .58+random()*.27 : .36+random()*.26
     };
   });
   const sparks=[], maxSparks=360;
@@ -189,23 +225,20 @@
   const screen=new THREE.Vector3(), buckets=Array.from({length:96},()=>[]);
   function paintSnow(near) {
     if(reduced.matches) return;
-    const count=Math.min(snow.length,48+Math.ceil(width/10));
-    const gutter=24, wrapWidth=width+2*gutter, wrapHeight=height+2*gutter;
-    ctx.fillStyle=near ? '#fff2ed' : '#e8d0e9';
+    const count=Math.min(snow.length,60+Math.ceil(width/7));
+    const gutter=32, wrapWidth=width+2*gutter, wrapHeight=height+2*gutter;
     for(let i=0;i<count;i++) {
       const flake=snow[i];
       if(flake.near!==near) continue;
       const drift=(near?21:12)*Math.sin(time*.72+flake.phase);
       const x=(flake.x*wrapWidth+time*flake.wind+drift+wrapWidth)%wrapWidth-gutter;
       const y=(flake.y*wrapHeight+time*flake.speed)%wrapHeight-gutter;
+      const {size}=flake;
+      ctx.save();ctx.translate(x,y);ctx.rotate(flake.phase+time*flake.spin);
       ctx.globalAlpha=flake.opacity;
-      if(near && i%9===0) {
-        const halo=flake.radius*3.8;
-        ctx.drawImage(glow,x-halo,y-halo,2*halo,2*halo);
-      }
-      ctx.beginPath();ctx.arc(x,y,flake.radius,0,tau);ctx.fill();
+      ctx.drawImage(flake.tile,-size/2,-size/2,size,size);
+      ctx.restore();
     }
-    ctx.globalAlpha=1;
   }
   function project(position, out) {
     screen.copy(position).applyMatrix4(camera.matrixWorldInverse);
