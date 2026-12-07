@@ -161,25 +161,11 @@
     return tile;
   }
   const crystal=snowCrystal();
-  function snowCluster() {
-    const tile=document.createElement('canvas');
-    tile.width=tile.height=88;
-    const brush=tile.getContext('2d');
-    for(const [x,y,size,angle,alpha] of [[61,29,42,.26,.80],[65,60,32,-.16,.70],[32,46,60,0,1]]) {
-      brush.save();brush.translate(x,y);brush.rotate(angle);brush.globalAlpha=alpha;
-      brush.drawImage(crystal,-size/2,-size/2,size,size);
-      brush.restore();
-    }
-    return tile;
-  }
-  const cluster=snowCluster();
-  const snow=Array.from({length:230},(_,i)=>{
+  const snow=Array.from({length:248},(_,i)=>{
     const near=i%3===0;
-    const grouped=i%12===0;
     return {
       near, x:random(), y:random(), phase:random()*tau,
-      tile:grouped ? cluster : crystal,
-      size:grouped ? 27+random()*12 : near ? 16+random()*12 : 8+random()*7,
+      size:near ? 17+random()*14 : 9+random()*7,
       speed:near ? 26+random()*18 : 12+random()*13,
       wind:5+random()*10,
       spin:(random()-.5)*1.05,
@@ -225,7 +211,7 @@
   const screen=new THREE.Vector3(), buckets=Array.from({length:96},()=>[]);
   function paintSnow(near) {
     if(reduced.matches) return;
-    const count=Math.min(snow.length,60+Math.ceil(width/7));
+    const count=Math.min(snow.length,68+Math.ceil(width/7));
     const gutter=32, wrapWidth=width+2*gutter, wrapHeight=height+2*gutter;
     for(let i=0;i<count;i++) {
       const flake=snow[i];
@@ -236,7 +222,7 @@
       const {size}=flake;
       ctx.save();ctx.translate(x,y);ctx.rotate(flake.phase+time*flake.spin);
       ctx.globalAlpha=flake.opacity;
-      ctx.drawImage(flake.tile,-size/2,-size/2,size,size);
+      ctx.drawImage(crystal,-size/2,-size/2,size,size);
       ctx.restore();
     }
   }
